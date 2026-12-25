@@ -12,54 +12,83 @@
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
 main{max-width:640px;margin:auto;padding:24px 16px}
 h1{font-size:26px;margin:0}
-h2{font-size:15px;color:var(--mute);margin:20px 0 8px}
+h2{font-size:19px;margin:28px 0 10px}
+.sub{color:var(--mute)}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
 .m p{font-size:13px;color:var(--mute);margin:0}
 .t{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:8px;min-height:50px;padding:6px;margin-top:8px}
 .w{color:var(--mute)}
 .won{background:var(--win);color:var(--wt);border-color:var(--wt);font-weight:700}
+.lost{color:var(--mute);text-decoration:line-through}
+.m .f{margin-top:8px}
+.d i{display:block;width:2px;height:18px;margin:auto;background:var(--mute)}
+.j{position:relative;height:28px}
+.j:before{content:"";position:absolute;left:25%;right:25%;top:0;height:14px;border:solid var(--mute);border-width:0 2px 2px}
+.j:after{content:"";position:absolute;left:50%;top:14px;height:14px;width:2px;margin-left:-1px;background:var(--mute)}
 #c{text-align:center;font-size:22px;font-weight:700;padding:24px 0}
 </style>
 </head>
 <body>
 <main>
 <h1>Beer Pong Tournament</h1>
-<h2>Round 1</h2>
-<div class="g"><div class="m" id="m0"></div><div class="m" id="m1"></div></div>
-<h2>Semifinals</h2>
-<div class="g"><div class="m" id="m2"></div><div class="m" id="m3"></div></div>
-<h2>Final</h2>
-<div class="m" id="m4"></div>
-<div id="c" aria-live="polite"></div>
+<div class="sub">Double elimination: two losses and you're out</div>
+<h2>Winners bracket</h2>
+<div class="g"><div class="m" id="m1"></div><div class="m" id="m2"></div></div>
+<div class="g d"><i></i><i></i></div>
+<div class="g"><div class="m" id="m3"></div><div class="m" id="m4"></div></div>
+<div class="j"></div>
+<div class="m" id="m8"></div>
+<h2>Losers bracket</h2>
+<div class="g"><div class="m" id="m5"></div><div class="m" id="m6"></div></div>
+<div class="j"></div>
+<div class="m" id="m7"></div>
+<div class="d"><i></i></div>
+<div class="m" id="m9"></div>
+<h2>Championship</h2>
+<div class="m" id="m10"></div>
+<div id="extra" hidden><div class="d"><i></i></div><div class="m" id="m11"></div></div>
+<div id="c" aria-live="polite">Champion: TBD</div>
 </main>
 <script>
-let w=[null,null,null,null,null];
-const sides=i=>[
-['Lori & Dan','Danika/Steve & Jackthi'],
-['Alyssa & Rebekah','Gavin & Kayla'],
-['Stella & Adam',w[0]],
-['Riley & Kaleb',w[1]],
-[w[2],w[3]]][i];
-const wait=[[],[],['','Winner game 1'],['','Winner game 2'],['Winner game 3','Winner game 4']];
-const rows=[0,1,2,3,4].map(i=>{
-const m=document.getElementById('m'+i),p=document.createElement('p');
-p.textContent='Game '+(i+1);m.appendChild(p);
-return [0,1].map(()=>{const d=document.createElement('div');m.appendChild(d);return d;});
-});
+const G={
+1:{n:'Game 1',a:'Lori & Dan',b:'Danika/Steve & Jackthi',l:'Loser to game 5'},
+2:{n:'Game 2',a:'Alyssa & Rebekah',b:'Gavin & Kayla',l:'Loser to game 6'},
+3:{n:'Game 3',a:'Stella & Adam',b:['W',1],l:'Loser to game 6'},
+4:{n:'Game 4',a:'Riley & Kaleb',b:['W',2],l:'Loser to game 5'},
+5:{n:'Game 5',a:['L',1],b:['L',4],l:'Loser is out'},
+6:{n:'Game 6',a:['L',2],b:['L',3],l:'Loser is out'},
+7:{n:'Game 7',a:['W',5],b:['W',6],l:'Loser is out'},
+8:{n:'Game 8: winners final',a:['W',3],b:['W',4],l:'Loser to game 9'},
+9:{n:'Game 9: losers final',a:['W',7],b:['L',8],l:'Loser is out'},
+10:{n:'Game 10: championship',a:['W',8],b:['W',9],l:'If game 9 winner wins, play game 11'},
+11:{n:'Game 11: decider',a:['W',8],b:['W',9],l:'Winner takes all'}};
+let w={};
+const team=x=>{if(typeof x==='string')return x;
+const [k,g]=x,v=w[g];if(!v)return null;
+if(k==='W')return v;
+const a=team(G[g].a),b=team(G[g].b);return v===a?b:a;};
+const label=x=>(x[0]==='W'?'Winner':'Loser')+' game '+x[1];
+const rows={};
+for(const i in G){const m=document.getElementById('m'+i),p=document.createElement('p');
+p.textContent=G[i].n;m.appendChild(p);
+rows[i]=[0,1].map(()=>{const d=document.createElement('div');m.appendChild(d);return d;});
+const f=document.createElement('p');f.className='f';f.textContent=G[i].l;m.appendChild(f);}
+const needed=()=>!!w[10]&&w[10]===w[9];
 function draw(){
-rows.forEach((ds,i)=>{const t=sides(i);ds.forEach((d,s)=>{
-const won=!!t[s]&&w[i]===t[s];
-d.textContent=(t[s]||wait[i][s])+(won?' \u2713':'');
-d.className='t'+(t[s]?'':' w')+(won?' won':'');});});
-const c='Champion: '+(w[4]||'TBD'),e=document.getElementById('c');
+for(const i in G)[G[i].a,G[i].b].forEach((x,s)=>{const t=team(x),d=rows[i][s],won=!!t&&w[i]===t;
+d.textContent=(t||label(x))+(won?' \u2713':'');
+d.className='t'+(t?'':' w')+(won?' won':'')+(t&&w[i]&&!won?' lost':'');});
+document.getElementById('extra').hidden=!needed();
+const c='Champion: '+((needed()?w[11]:w[10])||'TBD'),e=document.getElementById('c');
 if(e.textContent!==c)e.textContent=c;
 }
 async function load(){
 try{const r=await fetch('results.json?t='+Date.now(),{cache:'no-store'});
 if(!r.ok)return;
-const s=(await r.json()).winners;w=[null,null,null,null,null];
-for(let i=0;i<5;i++)if(s[i]&&sides(i).includes(s[i]))w[i]=s[i];
+const s=(await r.json()).winners;w={};
+for(let i=1;i<=11;i++){const v=s[i];
+if(v&&(i<11||needed())&&[team(G[i].a),team(G[i].b)].includes(v))w[i]=v;}
 draw();}catch(e){}
 }
 draw();load();setInterval(load,30000);
