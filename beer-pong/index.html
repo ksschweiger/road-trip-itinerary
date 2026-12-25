@@ -16,10 +16,9 @@ h2{font-size:15px;color:var(--mute);margin:20px 0 8px}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
 .m p{font-size:13px;color:var(--mute);margin:0}
-button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:8px;width:100%;min-height:50px;padding:6px;cursor:pointer}
-.m button{display:block;margin-top:8px}
-.m button.w{color:var(--mute)}
-.m button[aria-pressed=true]{background:var(--win);color:var(--wt);border-color:var(--wt);font-weight:700}
+.t{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:8px;min-height:50px;padding:6px;margin-top:8px}
+.w{color:var(--mute)}
+.won{background:var(--win);color:var(--wt);border-color:var(--wt);font-weight:700}
 #c{text-align:center;font-size:22px;font-weight:700;padding:24px 0}
 </style>
 </head>
@@ -33,10 +32,8 @@ button{font:inherit;color:var(--text);background:transparent;border:1px solid va
 <h2>Final</h2>
 <div class="m" id="m4"></div>
 <div id="c" aria-live="polite"></div>
-<button id="x">Reset bracket</button>
 </main>
 <script>
-const KEY='beer-pong-bracket-1';
 let w=[null,null,null,null,null];
 const sides=i=>[
 ['Lori & Dan','Danika/Steve & Jack'],
@@ -45,31 +42,27 @@ const sides=i=>[
 ['Riley & Kaleb',w[1]],
 [w[2],w[3]]][i];
 const wait=[[],[],['','Winner game 1'],['','Winner game 2'],['Winner game 3','Winner game 4']];
-const next=[2,3,4,4,null];
-try{const s=JSON.parse(localStorage.getItem(KEY));
-if(Array.isArray(s))for(let i=0;i<5;i++)if(s[i]&&sides(i).includes(s[i]))w[i]=s[i];}catch(e){}
-const btns=[0,1,2,3,4].map(i=>{
+const rows=[0,1,2,3,4].map(i=>{
 const m=document.getElementById('m'+i),p=document.createElement('p');
 p.textContent='Game '+(i+1);m.appendChild(p);
-return [0,1].map(s=>{const b=document.createElement('button');b.onclick=()=>pick(i,s);m.appendChild(b);return b;});
+return [0,1].map(()=>{const d=document.createElement('div');m.appendChild(d);return d;});
 });
-function pick(i,s){
-const t=sides(i);
-if(!t[0]||!t[1])return;
-w[i]=w[i]===t[s]?null:t[s];
-for(let n=next[i];n!==null;n=next[n])if(w[n]&&!sides(n).includes(w[n]))w[n]=null;
-draw();
-}
 function draw(){
-btns.forEach((bs,i)=>{const t=sides(i);bs.forEach((b,s)=>{
-b.textContent=t[s]||wait[i][s];
-b.className=t[s]?'':'w';
-b.setAttribute('aria-pressed',String(!!t[s]&&w[i]===t[s]));});});
-document.getElementById('c').textContent='Champion: '+(w[4]||'TBD');
-try{localStorage.setItem(KEY,JSON.stringify(w));}catch(e){}
+rows.forEach((ds,i)=>{const t=sides(i);ds.forEach((d,s)=>{
+const won=!!t[s]&&w[i]===t[s];
+d.textContent=(t[s]||wait[i][s])+(won?' \u2713':'');
+d.className='t'+(t[s]?'':' w')+(won?' won':'');});});
+const c='Champion: '+(w[4]||'TBD'),e=document.getElementById('c');
+if(e.textContent!==c)e.textContent=c;
 }
-document.getElementById('x').onclick=()=>{if(confirm('Clear all results?')){w=[null,null,null,null,null];draw();}};
-draw();
+async function load(){
+try{const r=await fetch('results.json?t='+Date.now(),{cache:'no-store'});
+if(!r.ok)return;
+const s=(await r.json()).winners;w=[null,null,null,null,null];
+for(let i=0;i<5;i++)if(s[i]&&sides(i).includes(s[i]))w[i]=s[i];
+draw();}catch(e){}
+}
+draw();load();setInterval(load,30000);
 </script>
 </body>
 </html>
